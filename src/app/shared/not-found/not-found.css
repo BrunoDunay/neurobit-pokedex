@@ -1,0 +1,48 @@
+.not-found-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 2rem;
+}
+
+.pokeball-broken {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, #ee1515 0%, #ee1515 48%, #1a1a1a 48%, #1a1a1a 52%, #ffffff 52%, #ffffff 100%);
+  border: 3px solid #1a1a1a;
+  position: relative;
+  opacity: 0.6;
+  transform: rotate(-15deg);
+  margin-bottom: 1rem;
+}
+
+.pokeball-broken::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  background: #9ca3af;
+  border: 3px solid #1a1a1a;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.not-found-title {
+  font-size: 4rem;
+  font-weight: 800;
+  color: #111827;
+  margin: 0;
+}
+
+.not-found-text {
+  color: #6b7280;
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+}

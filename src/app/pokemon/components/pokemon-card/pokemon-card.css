@@ -1,0 +1,124 @@
+.card {
+  width: 100%;
+  min-height: 320px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #111827;
+  cursor: pointer;
+
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+
+.card:hover {
+  transform: translateY(-8px);
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.25);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  width: 120px;
+  height: 160%;
+  opacity: 0;
+  background: conic-gradient(from 90deg, #ee1515 0deg 170deg, #1a1a1a 170deg 190deg, #ffffff 190deg 360deg);
+  transition: opacity 0.3s ease;
+}
+
+
+.card:hover::before {
+  opacity: 1;
+  animation: rotBGimg 3s linear infinite;
+}
+
+@keyframes rotBGimg {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 15px;
+  background: #111827;
+}
+
+.card-content {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.pokemon-image {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+.pokemon-id {
+  color: #9ca3af;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+}
+
+.pokemon-name {
+  margin: 0;
+  color: white;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.card-types {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.type-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  color: white;
+  background: #6b7280;
+}
+
+.type-fire     { background: #ee8130; }
+.type-water    { background: #6390f0; }
+.type-grass    { background: #7ac74c; }
+.type-electric { background: #f7d02c; color: #111827; }
+.type-psychic  { background: #f95587; }
+.type-ice      { background: #96d9d6; color: #111827; }
+.type-dragon   { background: #6f35fc; }
+.type-dark     { background: #705746; }
+.type-fairy    { background: #d685ad; }
+.type-normal   { background: #a8a77a; }
+.type-fighting { background: #c22e28; }
+.type-flying   { background: #a98ff3; }
+.type-poison   { background: #a33ea1; }
+.type-ground   { background: #e2bf65; color: #111827; }
+.type-rock     { background: #b6a136; }
+.type-bug      { background: #a6b91a; }
+.type-ghost    { background: #735797; }
+.type-steel    { background: #b7b7ce; color: #111827; }

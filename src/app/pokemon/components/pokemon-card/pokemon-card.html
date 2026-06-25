@@ -1,0 +1,25 @@
+<div class="card" (click)="goToDetail()">
+
+  <div class="card-content">
+
+    <img
+      [src]="pokemon().image"
+      [alt]="pokemon().name"
+      class="pokemon-image">
+
+    <span class="pokemon-id">
+      #{{ pokemon().id }}
+    </span>
+
+    <h2 class="pokemon-name">
+      {{ pokemon().name }}
+    </h2>
+
+    <div class="card-types">
+      @for (type of pokemon().types; track type) {
+        <span class="type-badge" [class]="'type-' + type">{{ type }}</span>
+      }
+    </div>
+  </div>
+
+</div>

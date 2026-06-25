@@ -1,0 +1,49 @@
+<div class="pokemon-container">
+
+  <h1 class="title">Pokémon Explorer</h1>
+
+  <div class="type-filters d-flex flex-wrap justify-content-center gap-2 mb-3">
+    @for (type of pokemonTypes; track type) {
+      <button
+        class="btn btn-sm type-filter-btn"
+        [class]="'type-' + type"
+        [class.active]="selectedType() === type"
+        (click)="selectType(type)">
+        {{ type }}
+      </button>
+    }
+  </div>
+
+  <p class="results-count">
+    @if (selectedType()) {
+      Mostrando {{ rangeStart() }}-{{ rangeEnd() }} de {{ totalCount() }} Pokémon tipo {{ selectedType() }}
+    } @else {
+      Mostrando {{ rangeStart() }}-{{ rangeEnd() }} de {{ totalCount() }} Pokémon
+    }
+  </p>
+
+  @if (loading()) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="pokemon-grid">
+      @for (pokemon of pokemons(); track pokemon.id) {
+        <app-pokemon-card [pokemon]="pokemon"></app-pokemon-card>
+      }
+    </div>
+  }
+
+  <div class="pagination">
+    <button (click)="previousPage()" [disabled]="!hasPrevious()">
+      Anterior
+    </button>
+
+    <span class="pagination-info">
+      Página {{ currentPage() }} de {{ totalPages() }}
+    </span>
+
+    <button (click)="nextPage()" [disabled]="!hasNext()">
+      Siguiente
+    </button>
+  </div>
+
+</div>
