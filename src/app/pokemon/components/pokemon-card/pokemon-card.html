@@ -1,25 +1,34 @@
-<div class="card" (click)="goToDetail()">
+<a
+  class="card"
+  [class]="'type-' + (pokemon().types[0] ?? 'normal')"
+  [routerLink]="['/pokemon', pokemon().id]"
+  (pointerdown)="markViewed()"
+  (click)="markViewed()">
+
+  <div class="card-art">
+    @if (pokemon().image) {
+      <img
+        class="pokemon-image"
+        [class.is-shared]="isShared()"
+        [src]="pokemon().image"
+        alt=""
+        width="475"
+        height="475"
+        loading="lazy"
+        decoding="async">
+    }
+  </div>
 
   <div class="card-content">
+    <span class="pokemon-id">{{ formatId(pokemon().id) }}</span>
 
-    <img
-      [src]="pokemon().image"
-      [alt]="pokemon().name"
-      class="pokemon-image">
-
-    <span class="pokemon-id">
-      #{{ pokemon().id }}
-    </span>
-
-    <h2 class="pokemon-name">
-      {{ pokemon().name }}
-    </h2>
+    <h2 class="pokemon-name">{{ pokemon().name }}</h2>
 
     <div class="card-types">
       @for (type of pokemon().types; track type) {
-        <span class="type-badge" [class]="'type-' + type">{{ type }}</span>
+        <span class="chip" [class]="'type-' + type">{{ typeLabel(type) }}</span>
       }
     </div>
   </div>
 
-</div>
+</a>

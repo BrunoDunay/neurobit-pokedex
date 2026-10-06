@@ -1,0 +1,75 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: block;
+  /* Stays put while pages cross-fade underneath */
+  view-transition-name: navbar;
+}
+
+/* Translucent material: content scrolls underneath instead of hitting an opaque bar */
+.navbar {
+  background: var(--material);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  max-width: 78rem;
+  height: 3.25rem;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s ease;
+}
+
+.navbar-brand:active {
+  opacity: 0.5;
+  transition-duration: 0s;
+}
+
+.brand-mark {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #fff 0 18%, var(--text) 20% 34%, transparent 36%),
+    linear-gradient(#ee1515 0 42%, var(--text) 42% 58%, #fff 58%);
+}
+
+@media (max-width: 640px) {
+  .navbar-inner {
+    padding: 0 1rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .navbar {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .navbar {
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 1px 0 var(--text);
+  }
+}

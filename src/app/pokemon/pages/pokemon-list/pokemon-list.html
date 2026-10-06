@@ -1,39 +1,56 @@
-<div class="pokemon-container">
+<main class="pokemon-container">
 
-  <h1 class="title">Pokémon Explorer</h1>
+  <header class="heading">
+    <h1 class="title">Pokémon Explorer</h1>
 
-  <div class="type-filters d-flex flex-wrap justify-content-center gap-2 mb-3">
+    <p class="results-count" aria-live="polite">
+      @if (totalCount() > 0) {
+        @if (selectedType(); as type) {
+          Mostrando {{ rangeStart() }}–{{ rangeEnd() }} de {{ totalCount() }} Pokémon tipo {{ typeLabel(type) }}
+        } @else {
+          Mostrando {{ rangeStart() }}–{{ rangeEnd() }} de {{ totalCount() }} Pokémon
+        }
+      } @else {
+        &nbsp;
+      }
+    </p>
+  </header>
+
+  <div class="type-filters" role="group" aria-label="Filtrar por tipo">
     @for (type of pokemonTypes; track type) {
       <button
-        class="btn btn-sm type-filter-btn"
+        type="button"
+        class="chip type-filter-btn"
         [class]="'type-' + type"
         [class.active]="selectedType() === type"
+        [attr.aria-pressed]="selectedType() === type"
         (click)="selectType(type)">
-        {{ type }}
+        {{ typeLabel(type) }}
       </button>
     }
   </div>
 
-  <p class="results-count">
-    @if (selectedType()) {
-      Mostrando {{ rangeStart() }}-{{ rangeEnd() }} de {{ totalCount() }} Pokémon tipo {{ selectedType() }}
-    } @else {
-      Mostrando {{ rangeStart() }}-{{ rangeEnd() }} de {{ totalCount() }} Pokémon
-    }
-  </p>
-
-  @if (loading()) {
-    <app-loading></app-loading>
+  @if (failed()) {
+    <div class="error-state">
+      <p>No pudimos cargar los Pokémon.</p>
+      <button type="button" class="action-btn" (click)="retry()">Reintentar</button>
+    </div>
+  } @else if (pokemons().length === 0 && loading()) {
+    <div class="pokemon-grid" aria-hidden="true">
+      @for (item of skeletons; track item) {
+        <div class="skeleton"></div>
+      }
+    </div>
   } @else {
-    <div class="pokemon-grid">
+    <div class="pokemon-grid" [class.is-stale]="loading()" [attr.aria-busy]="loading()">
       @for (pokemon of pokemons(); track pokemon.id) {
         <app-pokemon-card [pokemon]="pokemon"></app-pokemon-card>
       }
     </div>
   }
 
-  <div class="pagination">
-    <button (click)="previousPage()" [disabled]="!hasPrevious()">
+  <nav class="pagination" aria-label="Paginación">
+    <button type="button" class="action-btn" (click)="previousPage()" [disabled]="!hasPrevious()">
       Anterior
     </button>
 
@@ -41,9 +58,9 @@
       Página {{ currentPage() }} de {{ totalPages() }}
     </span>
 
-    <button (click)="nextPage()" [disabled]="!hasNext()">
+    <button type="button" class="action-btn" (click)="nextPage()" [disabled]="!hasNext()">
       Siguiente
     </button>
-  </div>
+  </nav>
 
-</div>
+</main>

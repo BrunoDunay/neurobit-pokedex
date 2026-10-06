@@ -4,17 +4,17 @@
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  min-height: 300px;
+  min-height: 60vh;
 }
 
 .pokeball {
-  width: 60px;
-  height: 60px;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 50%;
-  background: linear-gradient(to bottom, #ee1515 0%, #ee1515 48%, #1a1a1a 48%, #1a1a1a 52%, #ffffff 52%, #ffffff 100%);
-  border: 3px solid #1a1a1a;
+  background: linear-gradient(to bottom, #ee1515 0%, #ee1515 44%, #1d1d1f 44%, #1d1d1f 56%, #ffffff 56%, #ffffff 100%);
+  border: 2px solid #1d1d1f;
   position: relative;
-  animation: spin 1s linear infinite;
+  animation: spin 0.9s linear infinite;
 }
 
 .pokeball::after {
@@ -22,10 +22,10 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 16px;
-  height: 16px;
+  width: 0.75rem;
+  height: 0.75rem;
   background: white;
-  border: 3px solid #1a1a1a;
+  border: 2px solid #1d1d1f;
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
@@ -36,7 +36,12 @@
 }
 
 .loading-text {
-  color: #6b7280;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pokeball {
+    animation-duration: 2.4s;
+  }
 }

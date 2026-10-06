@@ -15,6 +15,7 @@ export const routes: Routes = [
 
   {
     path: 'pokemon',
+    title: 'Pokédex',
     loadComponent: () =>
       import('./pokemon/pages/pokemon-list/pokemon-list').then(m => m.PokemonListComponent)
   },
@@ -27,6 +28,7 @@ export const routes: Routes = [
 
   {
     path: '404',
+    title: 'No encontrado · Pokédex',
     loadComponent: () =>
       import('./shared/not-found/not-found').then(m => m.NotFound)
   },

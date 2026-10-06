@@ -1,101 +1,107 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BehaviorSubject, EMPTY, catchError, combineLatest, map, switchMap, tap } from 'rxjs';
 import { Pokemon } from '../../interfaces/pokemon';
 import { PokemonCardComponent } from '../../components/pokemon-card/pokemon-card';
 import { PokemonListService } from '../../services/pokemon-list/pokemon-list.service';
-import { Loading } from '../../../shared/loading/loading';
+import { POKEMON_TYPES, typeLabel } from '../../labels';
 
 @Component({
   selector: 'app-pokemon-list',
-  imports: [PokemonCardComponent, Loading],
+  imports: [PokemonCardComponent],
   templateUrl: './pokemon-list.html',
   styleUrl: './pokemon-list.css',
 })
-export class PokemonListComponent implements OnInit {
+export class PokemonListComponent {
 
-  pokemonTypes = [
-    'normal', 'fire', 'water', 'electric', 'grass', 'ice',
-    'fighting', 'poison', 'ground', 'flying', 'psychic', 'bug',
-    'rock', 'ghost', 'dragon', 'dark', 'steel', 'fairy'
-  ];
+  readonly pokemonTypes = POKEMON_TYPES;
+  readonly typeLabel = typeLabel;
 
   pokemons = signal<Pokemon[]>([]);
   pageSize = 20;
   currentOffset = signal(0);
   totalCount = signal(0);
   loading = signal(true);
+  failed = signal(false);
 
   selectedType = signal<string | null>(null);
-  typeRefs = signal<{ name: string; url: string }[]>([]);
 
-  totalPages = computed(() => Math.ceil(this.totalCount() / this.pageSize));
+  private reload = new BehaviorSubject<void>(undefined);
+
+  readonly skeletons = Array.from({ length: this.pageSize }, (_, i) => i);
+
+  totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
   currentPage = computed(() => this.currentOffset() / this.pageSize + 1);
   hasNext = computed(() => this.currentOffset() + this.pageSize < this.totalCount());
   hasPrevious = computed(() => this.currentOffset() > 0);
   rangeStart = computed(() => this.currentOffset() + 1);
   rangeEnd = computed(() => Math.min(this.currentOffset() + this.pageSize, this.totalCount()));
 
-  constructor(private service: PokemonListService) {}
+  constructor(
+    private service: PokemonListService,
+    private route: ActivatedRoute,
+    private router: Router
+  ) {
+    this.service.cameFromList.set(true);
 
-  ngOnInit(): void {
-    this.loadPage();
+    // Page and type live in the URL, so going back from a detail restores the same view
+    combineLatest([this.route.queryParamMap, this.reload]).pipe(
+      map(([params]) => {
+        const type = params.get('type');
+        const page = Math.floor(Number(params.get('page')));
+        return {
+          type: type && this.pokemonTypes.includes(type) ? type : null,
+          page: page >= 1 ? page : 1
+        };
+      }),
+      tap(({ type, page }) => {
+        this.selectedType.set(type);
+        this.currentOffset.set((page - 1) * this.pageSize);
+        this.loading.set(true);
+        this.failed.set(false);
+      }),
+      switchMap(({ type }) =>
+        this.service.getPage(type, this.pageSize, this.currentOffset()).pipe(
+          catchError(() => {
+            this.loading.set(false);
+            this.failed.set(true);
+            return EMPTY;
+          })
+        )
+      ),
+      takeUntilDestroyed()
+    ).subscribe(page => {
+      this.pokemons.set(page.pokemons);
+      this.totalCount.set(page.count);
+      this.loading.set(false);
+    });
   }
 
   selectType(type: string): void {
-    if (this.selectedType() === type) {
-      this.clearFilter();
-      return;
-    }
-
-    this.selectedType.set(type);
-    this.currentOffset.set(0);
-    this.loading.set(true);
-
-    this.service.getPokemonRefsByType(type).subscribe(refs => {
-      this.typeRefs.set(refs);
-      this.totalCount.set(refs.length);
-      this.loadTypePage();
-    });
-  }
-
-  clearFilter(): void {
-    this.selectedType.set(null);
-    this.typeRefs.set([]);
-    this.currentOffset.set(0);
-    this.loadPage();
-  }
-
-  private loadTypePage(): void {
-    this.loading.set(true);
-    const start = this.currentOffset();
-    const end = start + this.pageSize;
-    const refsForPage = this.typeRefs().slice(start, end);
-
-    this.service.getDetailsForRefs(refsForPage).subscribe(pokemons => {
-      this.pokemons.set(pokemons);
-      this.loading.set(false);
-    });
-  }
-
-  loadPage(): void {
-    this.loading.set(true);
-    this.service.getPokemons(this.pageSize, this.currentOffset()).subscribe(response => {
-      this.pokemons.set(response.pokemons);
-      this.totalCount.set(response.count);
-      this.loading.set(false);
-    });
+    this.goTo(this.selectedType() === type ? null : type, 1);
   }
 
   nextPage(): void {
     if (this.hasNext()) {
-      this.currentOffset.set(this.currentOffset() + this.pageSize);
-      this.selectedType() ? this.loadTypePage() : this.loadPage();
+      this.goTo(this.selectedType(), this.currentPage() + 1);
     }
   }
 
   previousPage(): void {
     if (this.hasPrevious()) {
-      this.currentOffset.set(this.currentOffset() - this.pageSize);
-      this.selectedType() ? this.loadTypePage() : this.loadPage();
+      this.goTo(this.selectedType(), this.currentPage() - 1);
     }
+  }
+
+  retry(): void {
+    this.reload.next();
+  }
+
+  private goTo(type: string | null, page: number): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { type, page: page > 1 ? page : null }
+    });
   }
 }

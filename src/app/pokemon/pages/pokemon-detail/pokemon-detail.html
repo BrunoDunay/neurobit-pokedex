@@ -1,91 +1,102 @@
 @if (loading()) {
   <app-loading></app-loading>
 } @else if (pokemon()) {
+  @let p = pokemon()!;
 
-  <div class="container py-4" style="max-width: 800px;">
+  <main class="detail" [class]="'type-' + (p.types[0]?.type?.name ?? 'normal')">
 
-    <button class="btn btn-outline-secondary mb-4 back-button" (click)="goBack()">
-      ← Volver al listado
+    <button type="button" class="back-button" (click)="goBack()">
+      <svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true">
+        <path d="M8 2 2 8l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Pokédex
     </button>
 
-    <div class="detail-container p-4">
+    <div class="detail-layout">
 
-      <div class="d-flex flex-column align-items-center text-center mb-4">
-        <img
-          class="detail-image mb-2"
-          [src]="pokemon()!.sprites.other['official-artwork'].front_default"
-          [alt]="pokemon()!.name" />
+      <section class="hero">
+        @if (artworkOf(p); as artwork) {
+          <img class="detail-image" [src]="artwork" [alt]="p.name" width="475" height="475" />
+        }
 
-        <h1 class="detail-name mb-0">{{ pokemon()!.name }}</h1>
-        <p class="detail-id">#{{ pokemon()!.id.toString().padStart(3, '0') }}</p>
+        <p class="detail-id">{{ formatId(p.id) }}</p>
+        <h1 class="detail-name">{{ p.name }}</h1>
 
-        <div class="d-flex gap-2 flex-wrap justify-content-center mt-2">
-          @for (type of pokemon()!.types; track type.type.name) {
-            <span class="badge type-badge" [class]="'type-' + type.type.name">
-              {{ type.type.name }}
-            </span>
+        <div class="detail-types">
+          @for (type of p.types; track type.type.name) {
+            <span class="chip" [class]="'type-' + type.type.name">{{ typeLabel(type.type.name) }}</span>
           }
         </div>
-      </div>
+      </section>
 
-      <div class="d-flex justify-content-center gap-3 flex-wrap mb-4">
-        <div class="stat-box text-center px-4 py-3">
-          <span class="stat-label d-block">Altura</span>
-          <span class="stat-value">{{ pokemon()!.height / 10 }} m</span>
-        </div>
-        <div class="stat-box text-center px-4 py-3">
-          <span class="stat-label d-block">Peso</span>
-          <span class="stat-value">{{ pokemon()!.weight / 10 }} kg</span>
-        </div>
-        <div class="stat-box text-center px-4 py-3">
-          <span class="stat-label d-block">Exp. Base</span>
-          <span class="stat-value">{{ pokemon()!.base_experience }}</span>
-        </div>
-      </div>
+      <div class="panels">
 
-      <div class="detail-section mb-4">
-        <h3>Habilidades</h3>
-        <ul class="abilities-list d-flex flex-wrap gap-2 list-unstyled mb-0">
-          @for (ability of pokemon()!.abilities; track ability.ability.name) {
-            <li class="ability-item px-3 py-2">
-              {{ ability.ability.name }}
-              @if (ability.is_hidden) {
-                <span class="hidden-tag ms-1">(oculta)</span>
-              }
-            </li>
-          }
-        </ul>
-      </div>
+        <dl class="panel facts">
+          <div class="fact">
+            <dt>Altura</dt>
+            <dd>{{ p.height / 10 }} <span>m</span></dd>
+          </div>
+          <div class="fact">
+            <dt>Peso</dt>
+            <dd>{{ p.weight / 10 }} <span>kg</span></dd>
+          </div>
+          <div class="fact">
+            <dt>Exp. base</dt>
+            <dd>{{ p.base_experience ?? '—' }}</dd>
+          </div>
+        </dl>
 
-      <div class="detail-section mb-4">
-        <h3>Estadísticas</h3>
-        <div class="d-flex flex-column gap-2">
-          @for (stat of pokemon()!.stats; track stat.stat.name) {
-            <div class="row align-items-center g-2">
-              <div class="col-3 stat-name">{{ stat.stat.name }}</div>
-              <div class="col-7">
-                <div class="progress stat-bar-bg" style="height: 10px;">
+        <section class="panel">
+          <h2>Estadísticas</h2>
+          <div class="stats">
+            @for (stat of p.stats; track stat.stat.name; let i = $index) {
+              <div class="stat-row">
+                <span class="stat-name">{{ statLabel(stat.stat.name) }}</span>
+                <span class="stat-number">{{ stat.base_stat }}</span>
+                <div class="stat-bar-bg" aria-hidden="true">
                   <div
-                    class="progress-bar stat-bar-fill"
-                    [style.width.%]="(stat.base_stat / 255) * 100">
+                    class="stat-bar-fill"
+                    [style.--value]="stat.base_stat / 255"
+                    [style.--index]="i">
                   </div>
                 </div>
               </div>
-              <div class="col-2 stat-number text-end">{{ stat.base_stat }}</div>
+            }
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Habilidades</h2>
+          <ul class="abilities-list">
+            @for (ability of p.abilities; track ability.ability.name) {
+              <li class="ability-item">
+                {{ ability.ability.name.replaceAll('-', ' ') }}
+                @if (ability.is_hidden) {
+                  <span class="hidden-tag">Oculta</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (p.sprites.front_default || p.sprites.back_default || p.sprites.front_shiny) {
+          <section class="panel">
+            <h2>Sprites</h2>
+            <div class="sprites">
+              @if (p.sprites.front_default) {
+                <img class="sprite-img" [src]="p.sprites.front_default" alt="Frente" width="96" height="96" />
+              }
+              @if (p.sprites.back_default) {
+                <img class="sprite-img" [src]="p.sprites.back_default" alt="Espalda" width="96" height="96" />
+              }
+              @if (p.sprites.front_shiny) {
+                <img class="sprite-img" [src]="p.sprites.front_shiny" alt="Variocolor" width="96" height="96" />
+              }
             </div>
-          }
-        </div>
-      </div>
+          </section>
+        }
 
-      <div class="detail-section">
-        <h3>Sprites</h3>
-        <div class="d-flex gap-3 justify-content-center flex-wrap">
-          <img class="sprite-img p-2" [src]="pokemon()!.sprites.front_default" alt="front" />
-          <img class="sprite-img p-2" [src]="pokemon()!.sprites.back_default" alt="back" />
-          <img class="sprite-img p-2" [src]="pokemon()!.sprites.front_shiny" alt="shiny" />
-        </div>
       </div>
-
     </div>
-  </div>
+  </main>
 }

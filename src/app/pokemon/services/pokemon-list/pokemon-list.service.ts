@@ -1,17 +1,24 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin, map, switchMap } from 'rxjs';
+import { Observable, forkJoin, map, of, shareReplay, switchMap } from 'rxjs';
 import { Pokemon } from '../../interfaces/pokemon';
+import { PokemonDetail, artworkOf } from '../../interfaces/pokemon-detail';
+import { PokemonDetailService } from '../pokemon-detail/pokemon-detail.service';
+
+interface PokemonRef {
+  name: string;
+  url: string;
+}
 
 interface PokemonListResponse {
   count: number;
   next: string | null;
   previous: string | null;
-  results: { name: string; url: string }[];
+  results: PokemonRef[];
 }
 
 interface TypeResponse {
-  pokemon: { pokemon: { name: string; url: string } }[];
+  pokemon: { pokemon: PokemonRef }[];
 }
 
 export interface PaginatedPokemons {
@@ -21,6 +28,11 @@ export interface PaginatedPokemons {
   previous: string | null;
 }
 
+export interface PokemonPage {
+  pokemons: Pokemon[];
+  count: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -28,54 +40,80 @@ export class PokemonListService {
 
   private baseUrl = 'https://pokeapi.co/api/v2/pokemon';
   private typeUrl = 'https://pokeapi.co/api/v2/type';
+  private cache = new Map<string, Observable<unknown>>();
 
-  constructor(private http: HttpClient) {}
+  // Shared with the detail page so the artwork can travel between both views
+  readonly lastViewedId = signal<number | null>(null);
+  readonly cameFromList = signal(false);
+
+  constructor(private http: HttpClient, private detailService: PokemonDetailService) {}
+
+  getPage(type: string | null, limit: number, offset: number): Observable<PokemonPage> {
+    if (!type) {
+      return this.getPokemons(limit, offset);
+    }
+
+    return this.getPokemonRefsByType(type).pipe(
+      switchMap(refs =>
+        this.getDetailsForRefs(refs.slice(offset, offset + limit)).pipe(
+          map(pokemons => ({ pokemons, count: refs.length }))
+        )
+      )
+    );
+  }
 
   getPokemons(limit = 20, offset = 0): Observable<PaginatedPokemons> {
-    return this.http
-      .get<PokemonListResponse>(`${this.baseUrl}?limit=${limit}&offset=${offset}`)
+    return this.cached<PokemonListResponse>(`${this.baseUrl}?limit=${limit}&offset=${offset}`)
       .pipe(
-        switchMap(response => {
-          const detailRequests = response.results.map(item =>
-            this.http.get<any>(item.url)
-          );
-
-          return forkJoin(detailRequests).pipe(
-            map(details => ({
+        switchMap(response =>
+          this.getDetailsForRefs(response.results).pipe(
+            map(pokemons => ({
               count: response.count,
               next: response.next,
               previous: response.previous,
-              pokemons: this.mapDetails(details)
+              pokemons
             }))
-          );
-        })
+          )
+        )
       );
   }
 
-  getPokemonRefsByType(type: string): Observable<{ name: string; url: string }[]> {
-    return this.http.get<TypeResponse>(`${this.typeUrl}/${type}`).pipe(
+  getPokemonRefsByType(type: string): Observable<PokemonRef[]> {
+    return this.cached<TypeResponse>(`${this.typeUrl}/${type}`).pipe(
       map(response => response.pokemon.map(p => p.pokemon))
     );
   }
 
-  getDetailsForRefs(refs: { name: string; url: string }[]): Observable<Pokemon[]> {
+  getDetailsForRefs(refs: PokemonRef[]): Observable<Pokemon[]> {
     if (refs.length === 0) {
-      return new Observable<Pokemon[]>(subscriber => {
-        subscriber.next([]);
-        subscriber.complete();
-      });
+      return of([]);
     }
 
-    const detailRequests = refs.map(ref => this.http.get<any>(ref.url));
+    const detailRequests = refs.map(ref => this.detailService.getPokemonById(this.idFromUrl(ref.url)));
     return forkJoin(detailRequests).pipe(map(details => this.mapDetails(details)));
   }
 
-  private mapDetails(details: any[]): Pokemon[] {
+  private cached<T>(url: string): Observable<T> {
+    let request = this.cache.get(url) as Observable<T> | undefined;
+
+    if (!request) {
+      request = this.http.get<T>(url).pipe(shareReplay(1));
+      this.cache.set(url, request);
+    }
+
+    return request;
+  }
+
+  private idFromUrl(url: string): number {
+    return Number(url.split('/').filter(Boolean).pop());
+  }
+
+  private mapDetails(details: PokemonDetail[]): Pokemon[] {
     return details.map(detail => ({
       id: detail.id,
       name: this.capitalize(detail.name),
-      image: detail.sprites.front_default,
-      types: detail.types.map((t: any) => t.type.name)
+      image: artworkOf(detail),
+      types: detail.types.map(t => t.type.name)
     }));
   }
 

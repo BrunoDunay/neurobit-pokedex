@@ -3,7 +3,7 @@ export interface PokemonDetail {
   name: string;
   height: number;
   weight: number;
-  base_experience: number;
+  base_experience: number | null;
 
   types: { type: { name: string } }[];
 
@@ -18,13 +18,17 @@ export interface PokemonDetail {
   }[];
 
   sprites: {
-    front_default: string;
-    back_default: string;
-    front_shiny: string;
-    other: {
-      'official-artwork': {
-        front_default: string;
+    front_default: string | null;
+    back_default: string | null;
+    front_shiny: string | null;
+    other?: {
+      'official-artwork'?: {
+        front_default: string | null;
       };
     };
   };
+}
+
+export function artworkOf(pokemon: PokemonDetail): string | null {
+  return pokemon.sprites.other?.['official-artwork']?.front_default ?? pokemon.sprites.front_default;
 }
